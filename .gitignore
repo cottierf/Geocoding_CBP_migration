@@ -172,7 +172,9 @@ _tmp
 
 # diagnostics and saved location folders
 diagnostics/*
+!diagnostics/placeholder.txt
 savedGeoLocations/*
+!savedGeoLocations/placeholder.txt
 
 # additonal data
 data/extract_1000_byYear2.csv

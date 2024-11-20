@@ -1,11 +1,10 @@
 # Geocoding_CBP_migration
 
-DoD Minerva Project on Comparing Drivers of Migration In Central and West Africa. Geocoding place of origin of migrants
+DoD Minerva Project on Comparing Drivers of Migration In Central and West Africa. Geocoding place of origin of migrants in Central America from Border Patrol apprehensions data.
 
 ## Contributors
 
 - Fabien Cottier, Climate School, Columbia (lead)
-- Eva Das, Barnard (assistant)
 
 ## Objectives
 
@@ -18,22 +17,10 @@ DoD Minerva Project on Comparing Drivers of Migration In Central and West Africa
 - Use openStreetMap Nominatim API to geocode place of origin of migrants with structured query
 - Basic structured query: {"county":"county_name","state":"state_name","country":"country_name"}
 - if geocoding not successful, try the following:
-    - Replace county with city
-    - check for phonetic confusion in spelling: Z <-> S, C <-> S, J <-> G, Y <-> LL, V <-> B
-    - If still not successful, try street address (only consider unique return or if all in the same county)
+    - Replace county with city in structured query
+    - check for phonetic confusion in spelling: Z <-> S, C <-> S, J <-> G, Y <-> LL, V <-> B, I <-> Y
+    - If still not successful, try street address using neighborhoods tags.
 - If not, geocode admin1 (state) level
-
-## issues to deal with ()
-
-- city / municipality: fail because de (instead of del) e.g.: 
-{"city":"SAN JUAN DE RIO","state":"QUERETARO","country":"MEXICO"}; 
-duplicate name of the state (without parenthesis): {"city":"TELA ATLANTIDA","state":"ATLANTIDA","country":"HONDURAS"}; double "ss" (instead of s) {"city":"PROGRESSO","state":"YORO","country":"HONDURAS"}
-
-## Data cleaning
-
-- remove parenthesis containing country name in state_birth (solved)
-- state name contain the prefix "EL "; except if El Paraiso (Honduras) and El Progreso (Guatemala) (solved)
-- dealt with space and empty string for city / state birth replaced them with missing (solved)
 
 ## Processing
 
@@ -77,6 +64,14 @@ squeue -u $USER --sort=i --format="%.8u %.10i %.15j %.5P %.2t %.10r %.8M %.8l %.
 sacct -j $(printf "%s," {JOBID_INIT..JOBID_FINAL} | sed 's/,$//') | grep -v '\.ba\+'
 ```
 
+- monitor progress (from within scratch directory):
+
+```bash
+cat progress_geocoding.txt
+tail log.txt
+grep -o -i geocoded log.txt | wc -l
+```
+
 Miscellaneous commands:
 
 - Access scratch directory
@@ -89,8 +84,12 @@ cd /moto/free/users/fsc2122/CBP_apprehensions
 
 ```bash
 rm -rf _tmp pro* log* geo*
-````
+```
 
 ## Data sources
 
 - CBP apprehensions at US Southwestern border (initially using 200 observations sample; later expanded to 2000 observation test sample dataset).
+
+## version history
+
+1.0: November 19 2024

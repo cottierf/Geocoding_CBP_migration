@@ -1,0 +1,1 @@
+# saved geolocations dictionaries stored in this directory
