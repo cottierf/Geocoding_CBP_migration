@@ -124,6 +124,7 @@ if __name__ == "__main__":
     df['geo_lvl'] = df.apply(lambda row: matched_string.get(row['osmAdmin'], row['geo_lvl']) if pd.isna(row['geo_lvl']) else row['geo_lvl'], axis=1)
     df['geo_lvl'] = df.apply(lambda row: 'country' if row['country_only'] == 1 else row['geo_lvl'], axis=1)
     df['geo_lvl'] = df.apply(lambda row: 'country' if row['notLocated'] == 1 else row['geo_lvl'], axis=1)
+    df['geo_lvl'] = df[['geo_lvl', 'geocoder_failure']].map(lambda x: None if x.iloc[1] == 1 else x.iloc[0])
 
     # add flags for county, street and language
     df['county_Q'] = df['osmLoc'].map(lambda x: 1 if x in county else 0)
@@ -134,6 +135,7 @@ if __name__ == "__main__":
     df['lang_Q'] = df[['lat','lang_Q']].apply(lambda x: None if pd.isna(x.iloc[0]) else x.iloc[1], axis = 1)
     df['multi_R'] = None
     df['multi_R'] = df.apply(lambda row: geo_N.get(row['osmLoc'], row['multi_R']), axis=1)
+    df['multi_R'] = df.apply(lambda row: geo_N.get(row['osmLoc_noAdmin'], row['multi_R']) if pd.isna(row['multi_R']) else row['multi_R'], axis=1)
 
     # reorganize columns
     columns = [
@@ -156,7 +158,7 @@ if __name__ == "__main__":
 
     # extract summaries
     geo = df["lat"].count()
-    geoMun = df.shape[0]-(df['admin_only'].sum()+df['noAdmin'].sum()+df['country_only'].sum())
+    geoMun = df.shape[0]-(df['admin_only'].sum()+df['noAdmin'].sum()+df['country_only'].sum()+df['notLocated'].sum()+df['geocoder_failure'].sum())
     noLoc = df[['country_only', 'notLocated']].sum().sum()
 
     # print report

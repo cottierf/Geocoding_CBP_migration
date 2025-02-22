@@ -47,20 +47,6 @@ geo_N_fPath = 'diagnostics/geo_N.txt'
 
 # Filter results based on 'class' or 'type' in OpenStreetMap data
 # see also: https://nominatim.org/release-docs/latest/customize/Importance/
-# def filter_geo(geo):
-#     filtered_results = [
-#         loc for loc in geo if loc.raw.get('addresstype') in {'city', 'village', 'town', 'administrative', 'hamlet'}
-#         # alt: quarter, neighbourhood, isolated_dwelling
-#         # https://wiki.openstreetmap.org/wiki/Key:place (see populated settlements)
-#         # not sure what to do: 'residential'
-#     ]
-#     if len(filtered_results) == 0:
-#         return None
-#     else:
-#         return filtered_results
-
-# Filter results based on 'class' or 'type' in OpenStreetMap data
-# see also: https://nominatim.org/release-docs/latest/customize/Importance/
 def filter_geo_city(geo):
     # remove 'municipalities' from results will be catched with the county search
     filtered_res = [loc for loc in geo if not re.search('municipio',loc.raw['name'], re.IGNORECASE)]
@@ -244,31 +230,6 @@ def geocoder(geolocator, query, dict_loc, dict_missing, iso2c_code, admin_level 
                                         county[query] = "multiple cities, same county"
                                     break
                 
-                # # using street query    
-                # if geo is None and admin_missing == False:
-                #     # try street
-                #     print("trying street level...")
-                #     item_dict_st = json.loads(query)
-                #     item_dict_st = {key if key != 'city' else 'street': value for key, value in item_dict_st.items()}
-                #     geo = geolocator.geocode(item_dict_st, country_codes = iso2c_code, exactly_one = False, addressdetails = True)
-                #     time.sleep(1)
-                #     if geo is not None:
-                #         if len(geo) == 1:
-                #             geo = geo[0:1]
-                #             geo[0].raw['probs'] = 1
-                #             street[query] = "Unique result" 
-                #         else: # if multiple results, take only if same county
-                #             cntyList = [item.raw['address']['county'] for item in geo if 'county' in item.raw['address'].keys()]
-                #             if len(cntyList) > 0:
-                #                 if cntyList.count(cntyList[0]) == len(cntyList):
-                #                     geo = geo[0:1]
-                #                     geo[0].raw['probs'] = 1
-                #                     street[query] = "multiple results, same county" 
-                #                 else:
-                #                     geo = None
-                #             else:
-                #                 geo = None
-
                 # using street query    
                 # note: this query uses the city tag AND NOT the street, but filter for neighborhood, etc
                 if geo is None and admin_missing == False:
@@ -304,7 +265,7 @@ def geocoder(geolocator, query, dict_loc, dict_missing, iso2c_code, admin_level 
                     matched_string[query] = 'city'
                 elif admin_level == "city" and admin_missing == True:
                     savedGeocodes_osm[query] = geo
-                    matched_string[query] = 'city, no state'
+                    matched_string[query] = 'city_noState'
                 else:
                     savedGeocodesAdmin_osm[query] = geo
                     matched_string[query] = 'state'
@@ -327,7 +288,7 @@ def geocoder(geolocator, query, dict_loc, dict_missing, iso2c_code, admin_level 
         except Exception as e:
             if attempt == max_attempt:
                 geocoder_failure = 1
-                exception[query] = f"Geocoding error (#{eff_idx}): {e}"
+                exception[eff_idx] = f"Geocoding error (#{eff_idx}): {e}"
                 print(f'geocoder failure {msg}, aborting...\n')
                 return None
             else:
@@ -426,7 +387,7 @@ if __name__ == "__main__":
                     )
 
                     if geocoder_failure == 1:
-                        data.at[idx,'geocoder_failure'] = 1
+                        data.at[idx, 'geocoder_failure'] = 1
                         flush_std(idx, f)
                         continue
                     
@@ -439,7 +400,7 @@ if __name__ == "__main__":
                         )
 
                         if geocoder_failure == 1:
-                            data['geocoder_failure'] = 1
+                            data[idx, 'geocoder_failure'] = 1
                             flush_std(idx, f)
                             continue
                         
@@ -451,8 +412,6 @@ if __name__ == "__main__":
                             data.at[idx, 'lon'] = secondaryGeo[1]
                             data.at[idx, 'noAdmin'] = 1
                             data.at[idx, 'admin_only'] = 0
-                            #savedGeocodes_osm[second] = secondaryGeo
-                            #matched_string[second] = 'city, no state'
 
                         # if not attempt to geocode: state level
                         else:
@@ -463,7 +422,7 @@ if __name__ == "__main__":
                             )
 
                             if geocoder_failure == 1:
-                                data['geocoder_failure'] = 1
+                                data[idx, 'geocoder_failure'] = 1
                                 flush_std(idx, f)
                                 continue
 
@@ -475,8 +434,6 @@ if __name__ == "__main__":
                                 data.at[idx, 'lon'] = thirdGeo[1]
                                 data.at[idx, 'noAdmin'] = 0
                                 data.at[idx, 'admin_only'] = 1
-                                #savedGeocodesAdmin_osm[third] = thirdGeo
-                                #matched_string[third] = 'state'
 
                             else:
                                 data.at[idx, 'notLocated'] = 1
@@ -490,8 +447,6 @@ if __name__ == "__main__":
                         data.at[idx, 'lon'] = geocodedLocation[1]
                         data.at[idx, 'noAdmin'] = 0
                         data.at[idx, 'admin_only'] = 0
-                        #savedGeocodes_osm[item] = geocodedLocation
-                        #matched_string[item] = 'city'
                 
                 # update progress bar if required 
                 last_progress = progress_bar(eff_idx+1, N_row, progress_bar_fpath, last_progress, iter, maxIter)
