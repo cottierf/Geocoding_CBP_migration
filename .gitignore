@@ -175,6 +175,10 @@ diagnostics/*
 !diagnostics/placeholder.txt
 savedGeoLocations/*
 !savedGeoLocations/placeholder.txt
+validation.md
 
 # additonal data
 data/extract_1000_byYear2.csv
+
+# claude
+CLAUDE.md

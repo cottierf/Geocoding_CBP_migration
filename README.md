@@ -37,6 +37,7 @@ In addition, the following files are created in the scratch directory: *log.txt*
 The repository is organized as follows:
 
 Geocoding_CBP_migration/ \
+├── slurm_SeqJob_CBP_geo.sh \
 ├── data/ \
 ├── _slurm/
 │   └── sbatch_SeqJob_CBP_init.sh \
@@ -91,7 +92,7 @@ rm -rf _tmp pro* log* geo*
 
 ## Data sources
 
-- CBP apprehensions at US Southwestern border (initially using 200 observations sample; later expanded to 2000 observation test sample dataset).
+- CBP apprehensions at US Southwestern border (initially using 200 observations sample; later expanded to 2000 observation test sample dataset, as well as a larger test file containing 1000 observations per year).
 
 ## version history
 
