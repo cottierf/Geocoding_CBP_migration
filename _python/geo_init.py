@@ -1,4 +1,4 @@
-# Geocoding US Apprehension at the US SouthWest Border (FY10-22)
+# Geocoding US Apprehension at the US SouthWest Border
 # Source: Border patrol
 # Author: Fabien Cottier, CIESIN, Climate School, Columbia
 # Script 1: Initialization of geocoding script
@@ -11,7 +11,6 @@ import json
 import re
 import numpy as np
 import pandas as pd
-import geopandas as gpd
 #from geopy.geocoders import GoogleV3
 
 
@@ -54,10 +53,10 @@ def prepare_data(data_fPath, chunk_size):
     # remove parenthesis containing country name in variables state_birth
     file['state_birth'] = file['state_birth'].str.replace(r' \([\w ]*\)', '', regex=True)
 
-    # remove state_name starting with EL // exception EL PARAISE (Honduras) & EL PROGRESO (GUATEMALA))
+    # remove state_birth starting with EL // exception EL PARAISO (Honduras) & EL PROGRESO (Guatemala)
     file['state_birth'] = file['state_birth'].str.replace('^EL (?!PARAISO|PROGRESO)','', regex=True)
 
-    # remove dep from name of city
+    # remove "DEP" (departamento) suffix from city name
     file['city_birth'] = file['city_birth'].str.replace('(,?\\sDEP|^DEP)\\.?.*$', '', regex=True)
 
     # change empty string into missing
@@ -89,7 +88,7 @@ def prepare_data(data_fPath, chunk_size):
     # recode as none if state_birth is missing
     file['osmAdmin'] = file[['osmAdmin','state_birth']].apply(lambda x: None if (pd.isna(x.iloc[1]) or x.iloc[1] == 'OTHER - FOR COUNTRIES OTH') else x.iloc[0], axis = 1) 
 
-    # alternative query if county_birth present, but missing state_birth
+    # alternative query if city_birth present, but missing state_birth
     file['osmLoc_noAdmin'] = file[['city_birth', 'state_birth', 'country_birth']].apply(lambda x: f'{{"city":"{x.iloc[0]}","country":"{x.iloc[2]}"}}' if (np.all(x.notnull().iloc[0]) and (x.iloc[1] == "OTHER - FOR COUNTRIES OTH" or pd.isna(x.iloc[1]))) else None, axis = 1)
 
     # create variables to store geocoding results
@@ -170,19 +169,30 @@ if __name__ == "__main__":
         time_dict, cached_dict, exception, county, street, language, geo_N = init_log_dicts()
         
         # write geo dictionaries to disk
-        json.dump(savedGeocodes_osm, open(inCachedLocOSM,'w'))
-        json.dump(savedGeocodesAdmin_osm, open(inCachedAdminOSM,'w'))
-        json.dump(savedMissing_osm, open(inCachedMissingOSM,'w'))
-        json.dump(matched_string, open(matchedStringOSM_fPath,'w'))
-        
+        with open(inCachedLocOSM, 'w') as f:
+            json.dump(savedGeocodes_osm, f)
+        with open(inCachedAdminOSM, 'w') as f:
+            json.dump(savedGeocodesAdmin_osm, f)
+        with open(inCachedMissingOSM, 'w') as f:
+            json.dump(savedMissing_osm, f)
+        with open(matchedStringOSM_fPath, 'w') as f:
+            json.dump(matched_string, f)
+
         # write geocoding logs to disk
-        json.dump(time_dict, open(time_dict_fPath,'w'))
-        json.dump(cached_dict, open(cached_dict_fPath,'w'))
-        json.dump(county, open(county_fPath,'w'))
-        json.dump(street, open(street_fPath,'w'))
-        json.dump(exception, open(exception_fPath,'w'))
-        json.dump(language, open(language_fPath,'w'))
-        json.dump(geo_N, open(geo_N_fPath,'w'))
+        with open(time_dict_fPath, 'w') as f:
+            json.dump(time_dict, f)
+        with open(cached_dict_fPath, 'w') as f:
+            json.dump(cached_dict, f)
+        with open(county_fPath, 'w') as f:
+            json.dump(county, f)
+        with open(street_fPath, 'w') as f:
+            json.dump(street, f)
+        with open(exception_fPath, 'w') as f:
+            json.dump(exception, f)
+        with open(language_fPath, 'w') as f:
+            json.dump(language, f)
+        with open(geo_N_fPath, 'w') as f:
+            json.dump(geo_N, f)
         
     # initialize log file
     with open(outFile, 'w') as f:

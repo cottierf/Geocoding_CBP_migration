@@ -1,6 +1,6 @@
 # Geocoding_CBP_migration
 
-DoD Minerva Project on Comparing Drivers of Migration In Central and West Africa. Geocoding place of origin of migrants in Central America from Border Patrol apprehensions data.
+DoD Minerva Project on Comparing Drivers of Migration In Central and West Africa. Geocoding the place of origin of migrants in Central America from Border Patrol apprehensions data.
 
 ## Contributors
 
@@ -24,13 +24,13 @@ DoD Minerva Project on Comparing Drivers of Migration In Central and West Africa
 
 ## Processing
 
-The code is called with the file *slurm_SeqJob_CBP_geo.sh*, which launch a series of sequential SLURM JOB to geocode the script. Given existing Openstreetmap API limitation (1 request / second) and 12 hours wall time on Columbia HPC Terromoto, the apprehensions data is chunked in segments of 40,000 observation.
+The code is called with the file *slurm_SeqJob_CBP_geo.sh*, which launches a series of sequential SLURM jobs to geocode the data. Given existing Openstreetmap API limitation (1 request / second) and 12 hours wall time on Columbia HPC Terromoto, the apprehensions data is chunked in segments of 40,000 observations.
 
-The program starts by calling the script *sbatch_SeqJob_CBP_init.sh*, which chunks the data, it then iteratively called a series of 127 *sbatch_SeqJob_CBP_geo_SEQ.sh* jobs, which geocode the data. The output is then concatenated in a single file with the final script *sbatch_SeqJob_CBP_final_SEQ.sh*. Each of these three files call in turn a series of python scripts.
+The program starts by calling the script *sbatch_SeqJob_CBP_init.sh*, which chunks the data. It then iteratively calls a series of 127 *sbatch_SeqJob_CBP_geo_SEQ.sh* jobs, which geocode the data. The output is then concatenated in a single file with the final script *sbatch_SeqJob_CBP_final_SEQ.sh*. Each of these three files calls in turn a series of python scripts.
 
 During processing, the script will create a series of files in the folder stored in the scratch/_tmp directory. This folder contains the chunk data, the chunk geocoded and the slurm output file for each job (the latter can be used for debugging).
 
-In addition, the following files are created in the scratch directory: *log.txt* (provide feedback on each geocoded records), *geocodingResults*.txt (summary information) and *geo_CBP_apprehensions.csv* (final geocoded dataset). Finally, the file *progress_geocoding.txt* makes it possible to keep track of the overall geocoding progress while the program is running. The file is updated every 0.1% percent.
+In addition, the following files are created in the scratch directory: *log.txt* (provides feedback on each geocoded record), *geocodingResults.txt* (summary information) and *geo_CBP_apprehensions.csv* (final geocoded dataset). Finally, the file *progress_geocoding.txt* tracks the overall geocoding progress while the program is running. The file is updated every 0.1%.
 
 ## file tree
 
@@ -38,14 +38,16 @@ The repository is organized as follows:
 
 Geocoding_CBP_migration/ \
 ├── slurm_SeqJob_CBP_geo.sh \
+├── environment.yml \
+├── codebook.md \
 ├── data/ \
 ├── _slurm/
-│   └── sbatch_SeqJob_CBP_init.sh \
-│   └── sbatch_SeqJob_CBP_geo_SEQ.sh \
-│   └── sbatch_SeqJob_CBP_final_SEQ.sh \
+│   ├── sbatch_CBP_init_SEQ.sh \
+│   ├── sbatch_CBP_geo_SEQ.sh \
+│   └── sbatch_CBP_final_SEQ.sh \
 ├── _python/ \
-│   └── geo_final.py \
-│   └── geo_init.py \
+│   ├── geo_final.py \
+│   ├── geo_init.py \
 │   └── geo_processing.py \
 
 
@@ -92,9 +94,18 @@ rm -rf _tmp pro* log* geo*
 
 ## Data sources
 
-- CBP apprehensions at US Southwestern border (initially using 200 observations sample; later expanded to 2000 observation test sample dataset, as well as a larger test file containing 1000 observations per year).
+- CBP apprehensions at US Southwestern border (initially using a 200-observation sample; later expanded to a 2,000-observation test sample dataset, as well as a larger test file containing 1,000 observations per year).
 
 ## version history
+
+_1.2: April 2026_
+
+Documentation updates in preparation for public release:
+
+- Added `environment.yml` for conda environment setup
+- Added `codebook.md` documenting all variables in the final output (`geo_CBP_apprehensions.csv`)
+- Updated file tree in README
+- Fixed `DataFrame.map()` → `.apply(axis=1)` for `geo_lvl` nullification on geocoder failure in `geo_final.py` (line 125)
 
 _1.1: February 22, 2025_
 

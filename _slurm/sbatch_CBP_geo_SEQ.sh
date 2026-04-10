@@ -5,7 +5,7 @@
 #SBATCH --account=free                    # The account name for the job.
 #SBATCH --job-name=CBP_geo                # The job name.
 #SBATCH -c 1                              # The number of cpu cores to use.
-#SBATCH --time=12:00:00                   # The time the job will take to run (here, 1 min)
+#SBATCH --time=12:00:00                   # The time the job will take to run (here, 12 hours)
 #SBATCH --mem-per-cpu=8gb                 # The memory the job will use per cpu core.
 #SBATCH --mail-user=fsc2122@columbia.edu  # mail
 #SBATCH --mail-type=ALL
@@ -13,11 +13,11 @@
 
 
 # variables definition
-#  "$scratch" predefined in the parent shell sript
-#  "$iter" predefined in the parent shell sript 
-#  "$maxIter" predefined in the parent shell sript
-#  "$base" predefined in the parent shell sript
-#  "$total" predefined in the parent shell sript
+#  "$scratch" predefined in the parent shell script
+#  "$iter" predefined in the parent shell script 
+#  "$maxIter" predefined in the parent shell script
+#  "$base" predefined in the parent shell script
+#  "$total" predefined in the parent shell script
 rowStart=$(( $iter*$base ))
 rowEnd=$(( $rowStart+$base ))
 start_time=$(date +%s)

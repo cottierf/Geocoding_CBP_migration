@@ -1,4 +1,4 @@
-# Geocoding US Apprehension at the US SouthWest Border (FY10-22)
+# Geocoding US Apprehension at the US SouthWest Border
 # Source: Border patrol
 # Author: Fabien Cottier, CIESIN, Climate School, Columbia
 
@@ -10,9 +10,7 @@ from contextlib import redirect_stdout
 from collections import Counter
 import time
 import json
-import numpy as np
 import pandas as pd
-import geopandas as gpd
 
 
 
@@ -22,10 +20,10 @@ import geopandas as gpd
 scratch = sys.argv[2]
 
 # output data fPath
-geocodedDatset_fPath = os.path.join(scratch, 'geo_CBP_apprehensions.csv')
+geocodedDataset_fPath = os.path.join(scratch, 'geo_CBP_apprehensions.csv')
 
 # printout path
-gecodingResults = os.path.join(scratch, 'geocodingResults.txt')
+geocodingResults = os.path.join(scratch, 'geocodingResults.txt')
 progress_bar_fpath = os.path.join(scratch, 'progress_geocoding.txt')
 
 # cached file locations
@@ -93,7 +91,7 @@ def progress_bar(file_path):
     bar_length = 50
     filled_length = int(bar_length * percent_complete // 100)
     bar = '=' * filled_length + '-' * (bar_length - filled_length)
-    # Write progress to file every 0.1%
+    # Write completed progress to file
     with open(file_path, 'w') as f:
         f.write(f'Geocoding progress:\r[{bar}] {percent_complete:.1f}% (Completed)')
         f.write('\n')
@@ -104,13 +102,13 @@ if __name__ == "__main__":
     # command arguments
     maxIter = int(sys.argv[1])
 
-    # load gelocation dictionaries
+    # load geolocation dictionaries
     savedGeocodes_osm, savedGeocodesAdmin_osm, savedMissing_osm, matched_string = load_cached_dicts()
 
     # load cached dictionaries
     time_dict, cached_dict, exception, county, street, language, geo_N = load_log_dicts()
 
-    # collate dfset
+    # collate dataset
     df = collate_dataset(maxIter)
 
     # record end time
@@ -124,7 +122,7 @@ if __name__ == "__main__":
     df['geo_lvl'] = df.apply(lambda row: matched_string.get(row['osmAdmin'], row['geo_lvl']) if pd.isna(row['geo_lvl']) else row['geo_lvl'], axis=1)
     df['geo_lvl'] = df.apply(lambda row: 'country' if row['country_only'] == 1 else row['geo_lvl'], axis=1)
     df['geo_lvl'] = df.apply(lambda row: 'country' if row['notLocated'] == 1 else row['geo_lvl'], axis=1)
-    df['geo_lvl'] = df[['geo_lvl', 'geocoder_failure']].map(lambda x: None if x.iloc[1] == 1 else x.iloc[0])
+    df['geo_lvl'] = df[['geo_lvl', 'geocoder_failure']].apply(lambda x: None if x.iloc[1] == 1 else x.iloc[0], axis=1)
 
     # add flags for county, street and language
     df['county_Q'] = df['osmLoc'].map(lambda x: 1 if x in county else 0)
@@ -147,14 +145,15 @@ if __name__ == "__main__":
         'county_Q', 'street_Q', 'lang_Q','multi_R',
         'lat', 'lon', 'geo_lvl', 'geocoder_failure'
     ]
-    columns = [col for col in columns if col in df.columns] # rID does not in the test datasets
+    columns = [col for col in columns if col in df.columns] # rID is not in the test datasets
     df = df[columns]
     
     # export geocoded dataset
-    df.to_csv(geocodedDatset_fPath, index = False)
+    df.to_csv(geocodedDataset_fPath, index = False)
 
     # export time dict
-    json.dump(time_dict, open(time_dict_fPath,'w'))
+    with open(time_dict_fPath, 'w') as f:
+        json.dump(time_dict, f)
 
     # extract summaries
     geo = df["lat"].count()
@@ -162,7 +161,7 @@ if __name__ == "__main__":
     noLoc = df[['country_only', 'notLocated']].sum().sum()
 
     # print report
-    with open(gecodingResults, 'w') as f:
+    with open(geocodingResults, 'w') as f:
         with redirect_stdout(f):
             print('\n------------------------')
             print('--- Geocoding Report ---')
@@ -172,11 +171,11 @@ if __name__ == "__main__":
             print(f'Number cached: {cached_dict["cached"]}')
             #print(f'Number missing cached: {cachedMissing}') # number should not be added due to potential multiple geolocation request at city and admin 1 level
             print(f'Number geocoded, but not cached: {cached_dict["notCached"]}')
-            print(f'Number not gelocated at any level: {round(df["notLocated"].sum())}')
-            print(f'Number not gelocated at city/county level: {round(df[['notLocatedCity', 'notLocatedCityOnly']].sum().sum())}')
+            print(f'Number not geolocated at any level: {round(df["notLocated"].sum())}')
+            print(f'Number not geolocated at city/county level: {round(df[["notLocatedCity", "notLocatedCityOnly"]].sum().sum())}')
             print(f'Number country only: {df["country_only"].sum()}')
             print(f'Number geocoder failure : {len(exception)}')
-            print(f'Elapsed time: {time_dict["elapsed_time"]} seconds') # do not add
+            print(f'Elapsed time: {time_dict["elapsed_time"]}') # do not add
 
             print('\nGeocoding results:')
             print(f'Number geolocated: {geo} ({round(100*geo/df.shape[0],2)}%)')
@@ -185,7 +184,7 @@ if __name__ == "__main__":
             print(f'Number geolocated at admin 1 level: {round(df["admin_only"].sum())} ({round(100*df["admin_only"].sum()/df.shape[0],2)}%)')
             print(f'Number not geocoded: {round(noLoc)} ({round(100*noLoc/df.shape[0],2)}%)')
 
-            print('\nAddditional information (!dictionary based!):')
+            print('\nAdditional information (!dictionary based!):')
             print(f'Unique geolocations based on county reformulated query: {len(county)} ({round(df["county_Q"].sum())} obs)') # do not add
             print(f'Unique geolocations based on street reformulated query: {len(street)} ({round(df["street_Q"].sum())} obs)') # do not add
             print(f'Unique geolocations based on letter inversion reformulated query: {len(language)} ({round(df["lang_Q"].sum())} obs)') # do not add
@@ -196,23 +195,23 @@ if __name__ == "__main__":
             for reformulation, count in counted_values.most_common():
                 print(f'{reformulation}: {count}')
 
-            # print unique list of matched letter inversion
+            # print unique list of street reformulated queries
             print('\nStreet reformulated queries:')
             counted_values =  Counter(list(street.values()))
             for reformulation, count in counted_values.most_common():
                 print(f'{reformulation}: {count}')
             
-            # print unique list of matched letter inversion
+            # print unique list of county reformulated queries
             print('\nCounty reformulated queries:')
             counted_values =  Counter(list(county.values()))
             for reformulation, count in counted_values.most_common():
                 print(f'{reformulation}: {count}')
             
-            # print number of queries return
+            # print count of returns per query
             print('\nCount of returns per query:')
             counted_values =  Counter(list(geo_N.values()))
-            for occurence, count in counted_values.most_common():
-                print(f'{occurence}: {count}')
+            for occurrence, count in counted_values.most_common():
+                print(f'{occurrence}: {count}')
             print('\n')
     # complete progress bar
     progress_bar(progress_bar_fpath)

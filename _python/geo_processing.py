@@ -1,4 +1,4 @@
-# Geocoding US Apprehension at the US SouthWest Border (FY10-22)
+# Geocoding US Apprehension at the US SouthWest Border
 # Source: Border patrol
 # Author: Fabien Cottier, CIESIN, Climate School, Columbia
 
@@ -12,7 +12,6 @@ import json
 import re
 import numpy as np
 import pandas as pd
-import geopandas as gpd
 #from geopy.geocoders import GoogleV3
 from geopy.geocoders import Nominatim
 
@@ -48,7 +47,7 @@ geo_N_fPath = 'diagnostics/geo_N.txt'
 # Filter results based on 'class' or 'type' in OpenStreetMap data
 # see also: https://nominatim.org/release-docs/latest/customize/Importance/
 def filter_geo_city(geo):
-    # remove 'municipalities' from results will be catched with the county search
+    # remove municipalities from results; they will be caught with the county search
     filtered_res = [loc for loc in geo if not re.search('municipio',loc.raw['name'], re.IGNORECASE)]
     # keep only relevant places
     places = {'city', 'village', 'town', 'hamlet'}
@@ -72,8 +71,7 @@ def filter_geo_street(geo):
     # keep only relevant places // only urban areas
     places = {'borough', 'quarter' , 'suburb', 'neighbourhood'}
     filtered_res = [loc for loc in geo if loc.raw['addresstype'] in places]
-        # alt: cty_block, plot,  isolated_dwelling, farm, allotment (too small)
-        # https://wiki.openstreetmap.org/wiki/Key:place (see populated settlements)
+        # https://wiki.openstreetmap.org/wiki/Key:place (see urban subdivisions)
     if len(filtered_res) == 0:
         return None
     elif len(filtered_res) == 1:
@@ -89,7 +87,7 @@ def filter_geo_street(geo):
 
 # same for county level # assume only one and take first
 def filter_geo_county(geo):
-    # filter on county address or if name contain municipio
+    # filter on county address or if name contains municipio
     filtered_res = [loc for loc in geo if loc.raw['addresstype'] == 'county' or re.search('municipio',loc.raw['name'], re.IGNORECASE)]
     if len(filtered_res) == 0:
         return None
@@ -116,7 +114,7 @@ def random_choice(geo):
 # geocoder
 def geocoder(geolocator, query, dict_loc, dict_missing, iso2c_code, admin_level = "city", admin_missing = False, max_attempt = 3):
     """
-    Handle geocoding query, including check if duplicated requests
+    Handle geocoding query, including check for duplicate requests
     """
     
     # declare global variables
@@ -203,7 +201,7 @@ def geocoder(geolocator, query, dict_loc, dict_missing, iso2c_code, admin_level 
                 
                 # if no result, try inverting letters for phonetic confusion
                 if geo is None and admin_missing == False:
-                    print("trying inverting phonetically closed letters...")
+                    print("trying inverting phonetically close letters...")
                     item_dict_lan = json.loads(query)
                     # Define phonetic replacements
                     replacements = {
@@ -320,7 +318,7 @@ def open_dict(file):
         my_dict = dict()
     return my_dict
 
-def progress_bar(progress, total, file_path, last_progress, iter, maxIter):
+def progress_bar(progress, total, file_path, last_progress, chunk_iter, maxIter):
     # Calculate the percentage completed
     percent_complete = (progress / total) * 100
     if abs(percent_complete - last_progress) >= 0.1:  # If progress changed by 0.1%
@@ -329,7 +327,7 @@ def progress_bar(progress, total, file_path, last_progress, iter, maxIter):
         bar = '=' * filled_length + '-' * (bar_length - filled_length)
         # Write progress to file every 0.1%
         with open(file_path, 'w') as f:
-            f.write(f'Geocoding progress:\r[{bar}] {percent_complete:.1f}% (slice {iter}/{maxIter})')
+            f.write(f'Geocoding progress:\r[{bar}] {percent_complete:.1f}% (slice {chunk_iter}/{maxIter})')
             f.write('\n')
             last_progress = percent_complete
     return last_progress
@@ -344,19 +342,19 @@ def flush_std(index, file):
 if __name__ == "__main__":
    
     # command arguments
-    iter = int(sys.argv[1])
+    chunk_iter = int(sys.argv[1])
     maxIter = int(sys.argv[2])
     chunk_size = int(sys.argv[3])
     N_row = int(sys.argv[4])
 
-    # load gelocation dictionaries
+    # load geolocation dictionaries
     savedGeocodes_osm, savedGeocodesAdmin_osm, savedMissing_osm, matched_string = load_cached_dicts()
 
     # load cached dictionaries
     time_dict, cached_dict, exception, county, street, language, geo_N = load_log_dicts()
 
     # load input data to geocode
-    data = pd.read_csv(os.path.join(scratch, f'_tmp/extract_{iter}.csv'))
+    data = pd.read_csv(os.path.join(scratch, f'_tmp/extract_{chunk_iter}.csv'))
 
     # start geocoder
     geolocator = Nominatim(user_agent="CBP_geocode")
@@ -367,7 +365,7 @@ if __name__ == "__main__":
         with redirect_stdout(f):
             for idx , row in data.iterrows():
 
-                eff_idx = idx+(iter*chunk_size)
+                eff_idx = idx+(chunk_iter*chunk_size)
                 print(eff_idx)
                 geocoder_failure = 0 # crucial: proceed to next row if geocoder fails
                 item, second, third = row['osmLoc'], row['osmLoc_noAdmin'], row['osmAdmin']
@@ -400,10 +398,10 @@ if __name__ == "__main__":
                         )
 
                         if geocoder_failure == 1:
-                            data[idx, 'geocoder_failure'] = 1
+                            data.at[idx, 'geocoder_failure'] = 1
                             flush_std(idx, f)
                             continue
-                        
+
                         if secondaryGeo is not None:
                             # if multiple results, select randomly 1 based on normalized importance
                             # otherwise, return the unique result
@@ -422,7 +420,7 @@ if __name__ == "__main__":
                             )
 
                             if geocoder_failure == 1:
-                                data[idx, 'geocoder_failure'] = 1
+                                data.at[idx, 'geocoder_failure'] = 1
                                 flush_std(idx, f)
                                 continue
 
@@ -449,26 +447,37 @@ if __name__ == "__main__":
                         data.at[idx, 'admin_only'] = 0
                 
                 # update progress bar if required 
-                last_progress = progress_bar(eff_idx+1, N_row, progress_bar_fpath, last_progress, iter, maxIter)
-                # flush printout to standout file
+                last_progress = progress_bar(eff_idx+1, N_row, progress_bar_fpath, last_progress, chunk_iter, maxIter)
+                # flush printout to stdout file
                 flush_std(idx, f)
 
     # export data file
-    data.to_csv(os.path.join(scratch, f'_tmp/geo_extract_{iter}.csv'), index = False)
+    data.to_csv(os.path.join(scratch, f'_tmp/geo_extract_{chunk_iter}.csv'), index = False)
 
     # save geo dictionaries
-    json.dump(savedGeocodes_osm, open(inCachedLocOSM,'w'))
-    json.dump(savedGeocodesAdmin_osm, open(inCachedAdminOSM,'w'))
-    json.dump(savedMissing_osm, open(inCachedMissingOSM,'w'))
-    json.dump(matched_string, open(matchedStringOSM_fPath,'w'))
+    with open(inCachedLocOSM, 'w') as f:
+        json.dump(savedGeocodes_osm, f)
+    with open(inCachedAdminOSM, 'w') as f:
+        json.dump(savedGeocodesAdmin_osm, f)
+    with open(inCachedMissingOSM, 'w') as f:
+        json.dump(savedMissing_osm, f)
+    with open(matchedStringOSM_fPath, 'w') as f:
+        json.dump(matched_string, f)
 
     # save geocoding logs
-    json.dump(time_dict, open(time_dict_fPath,'w'))
-    json.dump(cached_dict, open(cached_dict_fPath,'w'))
-    json.dump(county, open(county_fPath,'w'))
-    json.dump(street, open(street_fPath,'w'))
-    json.dump(exception, open(exception_fPath,'w'))
-    json.dump(language, open(language_fPath,'w'))
-    json.dump(geo_N, open(geo_N_fPath,'w'))
+    with open(time_dict_fPath, 'w') as f:
+        json.dump(time_dict, f)
+    with open(cached_dict_fPath, 'w') as f:
+        json.dump(cached_dict, f)
+    with open(county_fPath, 'w') as f:
+        json.dump(county, f)
+    with open(street_fPath, 'w') as f:
+        json.dump(street, f)
+    with open(exception_fPath, 'w') as f:
+        json.dump(exception, f)
+    with open(language_fPath, 'w') as f:
+        json.dump(language, f)
+    with open(geo_N_fPath, 'w') as f:
+        json.dump(geo_N, f)
 
 # END SCRIPT
