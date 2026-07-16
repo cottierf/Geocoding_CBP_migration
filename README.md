@@ -1,16 +1,10 @@
-# Geocoding_CBP_migration
+# Geocoding CBP apprehensions using Python and OpenStreetMap
 
-DoD Minerva Project on Comparing Drivers of Migration In Central and West Africa. Geocoding the place of origin of migrants in Central America from Border Patrol apprehensions data.
+The purpose of this repository is to geocode the place of origin of migrants from Central America and Mexico from Border Patrol apprehensions data.
 
 ## Contributors
 
 - Fabien Cottier, Climate School, Columbia (lead)
-
-## Objectives
-
-- Develop algorithm to geocode place of origin of migrants using openStreetMap Nominatim API (initially) and googlemap (later)
-- Link place of origin to admin2 (municipality) dataset
-- If geocoding not successful link to admin 1, if possible
 
 ## Methodology
 
@@ -96,7 +90,20 @@ rm -rf _tmp pro* log* geo*
 
 - CBP apprehensions at US Southwestern border (initially using a 200-observation sample; later expanded to a 2,000-observation test sample dataset, as well as a larger test file containing 1,000 observations per year).
 
+## software Citation
+
+Cottier, F. Geocoding CBP apprehensions using Python and OpenStreetMap. Available at https://github.com/cottierf/Geocoding_CBP_migration.
+
+## Related publication
+
+Cottier, F., Wrathall, D., Devine, J. A., Arellano-Thompson, E., Gustine, R., Leblang, D., Magliocca, N., Nakamura, J., Tellman, E.,  de Sherbinin, A. (2026, June 8). Heterogeneous Effects of Climate, Narco-Trafficking, and Violence on Central American Migration to the United States. Retrieved from osf.io/preprints/socarxiv/kyu9x_v1
+
 ## version history
+
+_1.3: July 2026_
+
+Minor update related to the readme file: 
+- Modified suggested citations for the python script.
 
 _1.2: April 2026_
 
