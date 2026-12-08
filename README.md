@@ -77,7 +77,7 @@ Miscellaneous commands:
 - Access scratch directory
 
 ```bash
-cd /moto/free/users/fsc2122/CBP_apprehensions
+cd /path/to/scratch/CBP_apprehensions
 ```
 
 - clean scratch folder:
